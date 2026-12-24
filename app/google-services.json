@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "381927176872",
+    "project_id": "shah-ai-4",
+    "storage_bucket": "shah-ai-4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:381927176872:android:051ad3a6a9527a8ae3209d",
+        "android_client_info": {
+          "package_name": "com.shahzod.shahai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDQWlH0RiM8Zl3v053d66XXPTEjLGW-OVU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

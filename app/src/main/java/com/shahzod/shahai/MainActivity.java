@@ -135,44 +135,25 @@ public class MainActivity extends Activity {
         );
     }
 
+
     void showDebugToken() {
-        FirebaseAppCheck.getInstance().getAppCheckToken(true)
-            .addOnCompleteListener(task -> {
-                new Thread(() -> {
-                    String token = null;
-                    try {
-                        Process p = new ProcessBuilder(
-                            "logcat", "-d",
-                            "--pid=" + android.os.Process.myPid(),
-                            "-s", "DebugAppCheckProvider"
-                        ).start();
+        String key = FirebaseApp.getInstance().getPersistenceKey();
 
-                        java.io.BufferedReader r =
-                            new java.io.BufferedReader(
-                                new java.io.InputStreamReader(
-                                    p.getInputStream()));
+        android.content.SharedPreferences prefs =
+            getSharedPreferences(
+                "com.google.firebase.appcheck.debug.store." + key,
+                MODE_PRIVATE
+            );
 
-                        String line;
-                        while ((line = r.readLine()) != null) {
-                            java.util.regex.Matcher m =
-                                java.util.regex.Pattern.compile(
-                                "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
-                                ).matcher(line);
-                            if (m.find()) token = m.group();
-                        }
-                    } catch (Exception ignored) {}
+        String token = prefs.getString(
+            "com.google.firebase.appcheck.debug.DEBUG_SECRET",
+            null
+        );
 
-                    final String value = token;
-                    runOnUiThread(() -> {
-                        new android.app.AlertDialog.Builder(this)
-                            .setTitle("App Check Debug")
-                            .setMessage(value == null
-                                ? "Токен не найден"
-                                : value)
-                            .setPositiveButton("OK", null)
-                            .show();
-                    });
-                }).start();
-            });
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("App Check Debug")
+            .setMessage(token == null ? "Токен не найден" : token)
+            .setPositiveButton("OK", null)
+            .show();
     }
 }

@@ -6,11 +6,41 @@ import android.graphics.Color;
 import android.view.Gravity;
 import android.widget.*;
 
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.appcheck.FirebaseAppCheck;
+import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory;
+import com.google.firebase.ai.FirebaseAI;
+import com.google.firebase.ai.GenerativeModel;
+import com.google.firebase.ai.java.GenerativeModelFutures;
+import com.google.firebase.ai.type.GenerativeBackend;
+import com.google.firebase.ai.type.Content;
+import com.google.firebase.ai.type.GenerateContentResponse;
+import com.google.common.util.concurrent.*;
+
 public class MainActivity extends Activity {
     LinearLayout layout;
+    TextView messages;
+    EditText input;
+    Button send;
+    GenerativeModelFutures model;
 
+    @Override
     public void onCreate(Bundle b) {
         super.onCreate(b);
+
+        FirebaseApp.initializeApp(this);
+
+        FirebaseAppCheck appCheck = FirebaseAppCheck.getInstance();
+        appCheck.installAppCheckProviderFactory(
+            DebugAppCheckProviderFactory.getInstance()
+        );
+
+        GenerativeModel ai = FirebaseAI.getInstance(
+            GenerativeBackend.googleAI()
+        ).generativeModel("gemini-4-hydrogen");
+
+        model = GenerativeModelFutures.from(ai);
+
         home();
     }
 
@@ -25,11 +55,13 @@ public class MainActivity extends Activity {
     void home() {
         setup();
         layout.setGravity(Gravity.CENTER);
+
         TextView title = new TextView(this);
         title.setText("SHAH AI 4.0");
         title.setTextSize(32);
         title.setTextColor(Color.CYAN);
         layout.addView(title);
+
         Button chat = new Button(this);
         chat.setText("START AI CHAT");
         layout.addView(chat);
@@ -38,24 +70,63 @@ public class MainActivity extends Activity {
 
     void chat() {
         setup();
-        TextView messages = new TextView(this);
-        messages.setText("SHAH AI: Привет!");
+
+        messages = new TextView(this);
+        messages.setText("SHAH AI: Привет! Я Gemini. Чем могу помочь?");
         messages.setTextColor(Color.WHITE);
-        messages.setTextSize(20);
+        messages.setTextSize(18);
         layout.addView(messages, new LinearLayout.LayoutParams(-1, 0, 1));
-        EditText input = new EditText(this);
+
+        input = new EditText(this);
         input.setHint("Напиши сообщение...");
         input.setTextColor(Color.WHITE);
+        input.setHintTextColor(Color.GRAY);
         layout.addView(input);
-        Button send = new Button(this);
+
+        send = new Button(this);
         send.setText("SEND");
         layout.addView(send);
-        send.setOnClickListener(v -> {
-            String msg = input.getText().toString().trim();
-            if (!msg.isEmpty()) {
-                messages.append("\nВы: " + msg);
-                input.setText("");
-            }
-        });
+        send.setOnClickListener(v -> sendMessage());
+    }
+
+    void sendMessage() {
+        String msg = input.getText().toString().trim();
+
+        if (msg.isEmpty()) return;
+
+        messages.append("\n\nВы: " + msg);
+        input.setText("");
+        send.setEnabled(false);
+        send.setText("ОЖИДАЙ...");
+
+        Content prompt = new Content.Builder()
+            .addText(msg)
+            .build();
+
+        ListenableFuture<GenerateContentResponse> response =
+            model.generateContent(prompt);
+
+        Futures.addCallback(response,
+            new FutureCallback<GenerateContentResponse>() {
+                @Override
+                public void onSuccess(GenerateContentResponse result) {
+                    runOnUiThread(() -> {
+                        messages.append("\n\nSHAH AI: " + result.getText());
+                        send.setEnabled(true);
+                        send.setText("SEND");
+                    });
+                }
+
+                @Override
+                public void onFailure(Throwable t) {
+                    runOnUiThread(() -> {
+                        messages.append("\n\nОшибка: " + t.getMessage());
+                        send.setEnabled(true);
+                        send.setText("SEND");
+                    });
+                }
+            },
+            MoreExecutors.directExecutor()
+        );
     }
 }

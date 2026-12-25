@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
         layout.setGravity(Gravity.CENTER);
 
         TextView title = new TextView(this);
-        title.setText("SHAH AI 4.0");
+        title.setText("Shahzod AI");
         title.setTextSize(32);
         title.setTextColor(Color.CYAN);
         layout.addView(title);
@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
         setup();
 
         messages = new TextView(this);
-        messages.setText("SHAH AI: Привет! Я Gemini. Чем могу помочь?");
+        messages.setText("Shahzod AI: Привет! Я Shahzod AI. Чем могу помочь?");
         messages.setTextColor(Color.WHITE);
         messages.setTextSize(18);
         layout.addView(messages, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -111,7 +111,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void onSuccess(GenerateContentResponse result) {
                     runOnUiThread(() -> {
-                        messages.append("\n\nSHAH AI: " + result.getText());
+                        messages.append("\n\nShahzod AI: " + result.getText());
                         send.setEnabled(true);
                         send.setText("SEND");
                     });

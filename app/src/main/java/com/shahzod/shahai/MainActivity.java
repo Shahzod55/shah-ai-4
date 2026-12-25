@@ -94,47 +94,64 @@ public class MainActivity extends Activity {
         send.setOnClickListener(v -> sendMessage());
     }
 
+
     void sendMessage() {
         String msg = input.getText().toString().trim();
-
         if (msg.isEmpty()) return;
 
-        messages.append("\n\nВы: " + msg);
+        messages.append("\\n\\nВы: " + msg);
         input.setText("");
         send.setEnabled(false);
         send.setText("ОЖИДАЙ...");
 
-        Content prompt = new Content.Builder()
-            .addText(msg)
-            .build();
+        try {
+            Content prompt = new Content.Builder()
+                .addText(msg).build();
 
-        ListenableFuture<GenerateContentResponse> response =
-            model.generateContent(prompt);
+            ListenableFuture<GenerateContentResponse> response =
+                model.generateContent(prompt);
 
-        Futures.addCallback(response,
-            new FutureCallback<GenerateContentResponse>() {
-                @Override
-                public void onSuccess(GenerateContentResponse result) {
-                    runOnUiThread(() -> {
-                        messages.append("\n\nShahzod AI: " + result.getText());
+            android.os.Handler handler =
+                new android.os.Handler(getMainLooper());
+
+            Runnable timeout = () -> {
+                response.cancel(true);
+            };
+
+            handler.postDelayed(timeout, 60000);
+
+            Futures.addCallback(response,
+                new FutureCallback<GenerateContentResponse>() {
+                    public void onSuccess(GenerateContentResponse r) {
+                        handler.removeCallbacks(timeout);
+                        try {
+                            String text = r.getText();
+                            messages.append("\\n\\nShahzod AI: " +
+                                (text == null || text.isEmpty()
+                                ? "Пустой ответ" : text));
+                        } catch (Exception e) {
+                            messages.append("\\nОшибка: " + e);
+                        } finally {
+                            send.setEnabled(true);
+                            send.setText("SEND");
+                        }
+                    }
+
+                    public void onFailure(Throwable t) {
+                        handler.removeCallbacks(timeout);
+                        messages.append("\\n\\nОшибка: " + t);
                         send.setEnabled(true);
                         send.setText("SEND");
-                    });
-                }
-
-                @Override
-                public void onFailure(Throwable t) {
-                    runOnUiThread(() -> {
-                        messages.append("\n\nОшибка: " + t.getMessage());
-                        send.setEnabled(true);
-                        send.setText("SEND");
-                    });
-                }
-            },
-            MoreExecutors.directExecutor()
-        );
+                    }
+                },
+                command -> handler.post(command)
+            );
+        } catch (Exception e) {
+            messages.append("\\nОшибка: " + e);
+            send.setEnabled(true);
+            send.setText("SEND");
+        }
     }
-
 
     void showDebugToken() {
         String key = FirebaseApp.getInstance().getPersistenceKey();

@@ -66,6 +66,11 @@ public class MainActivity extends Activity {
         chat.setText("START AI CHAT");
         layout.addView(chat);
         chat.setOnClickListener(v -> chat());
+
+        Button debug = new Button(this);
+        debug.setText("DEBUG TOKEN");
+        layout.addView(debug);
+        debug.setOnClickListener(v -> showDebugToken());
     }
 
     void chat() {
@@ -128,5 +133,46 @@ public class MainActivity extends Activity {
             },
             MoreExecutors.directExecutor()
         );
+    }
+
+    void showDebugToken() {
+        FirebaseAppCheck.getInstance().getAppCheckToken(true)
+            .addOnCompleteListener(task -> {
+                new Thread(() -> {
+                    String token = null;
+                    try {
+                        Process p = new ProcessBuilder(
+                            "logcat", "-d",
+                            "--pid=" + android.os.Process.myPid(),
+                            "-s", "DebugAppCheckProvider"
+                        ).start();
+
+                        java.io.BufferedReader r =
+                            new java.io.BufferedReader(
+                                new java.io.InputStreamReader(
+                                    p.getInputStream()));
+
+                        String line;
+                        while ((line = r.readLine()) != null) {
+                            java.util.regex.Matcher m =
+                                java.util.regex.Pattern.compile(
+                                "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+                                ).matcher(line);
+                            if (m.find()) token = m.group();
+                        }
+                    } catch (Exception ignored) {}
+
+                    final String value = token;
+                    runOnUiThread(() -> {
+                        new android.app.AlertDialog.Builder(this)
+                            .setTitle("App Check Debug")
+                            .setMessage(value == null
+                                ? "Токен не найден"
+                                : value)
+                            .setPositiveButton("OK", null)
+                            .show();
+                    });
+                }).start();
+            });
     }
 }
